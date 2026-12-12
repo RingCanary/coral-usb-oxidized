@@ -1004,6 +1004,7 @@ impl<T: Transport> EngineCore<T> {
                         Session::Resident { driver, .. } | Session::Ready(driver) => Some(driver),
                         Session::Offline => None,
                     };
+                    let err_summary = err.to_string();
                     if let Err(rec_err) =
                         self.recover_and_preload(old_driver, Arc::clone(&model), err)
                     {
@@ -1035,9 +1036,10 @@ impl<T: Transport> EngineCore<T> {
                         Err(retry_err) => {
                             self.session = Session::Offline;
                             let wrapped = EngineError::RecoveryFailed {
-                                original: Box::new(EngineError::InvalidModel(
-                                    "initial invocation triggered recovery".to_string(),
-                                )),
+                                original: Box::new(EngineError::Usb {
+                                    phase: Phase::Output,
+                                    source: CoralError::ProtocolError(err_summary),
+                                }),
                                 recovery: Box::new(retry_err),
                             };
                             return Err(if count == 1 {

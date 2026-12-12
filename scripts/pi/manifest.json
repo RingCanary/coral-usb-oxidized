@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "models": {
+    "mobilenet_v1_224": {
+      "file": "mobilenet.tflite",
+      "input_bytes": 150528,
+      "wire_output_bytes": 1008,
+      "output_bytes": 1001,
+      "description": "MobileNet V1 1.0 224 quantized ImageNet classifier"
+    },
+    "mobilenet_v1_224_embed": {
+      "file": "mobilenet_embed.tflite",
+      "input_bytes": 150528,
+      "wire_output_bytes": 1024,
+      "output_bytes": 1024,
+      "description": "MobileNet V1 1.0 224 quantized 1024-D embedding extractor"
+    },
+    "voice_commands": {
+      "file": "voice_commands_v0.8.tflite",
+      "input_bytes": 6336,
+      "wire_output_bytes": 152,
+      "output_bytes": 149,
+      "description": "Coral Keyphrase Detector v0.8 (198x32 uint8 log-mel spectrogram -> 149 classes)"
+    },
+    "dense_2048": {
+      "file": "dense_2048x2048_quant_edgetpu.tflite",
+      "input_bytes": 2048,
+      "wire_output_bytes": 2048,
+      "output_bytes": 2048,
+      "description": "Bundled 2048x2048 quantized Dense template"
+    },
+    "dense_2304": {
+      "file": "dense_2304x2304_quant_edgetpu.tflite",
+      "input_bytes": 2304,
+      "wire_output_bytes": 2304,
+      "output_bytes": 2304,
+      "description": "Bundled 2304x2304 quantized Dense template"
+    },
+    "dense_2688": {
+      "file": "dense_2688x2688_quant_edgetpu.tflite",
+      "input_bytes": 2688,
+      "wire_output_bytes": 2688,
+      "output_bytes": 2688,
+      "description": "Bundled 2688x2688 quantized Dense template (supports custom weight overrides)"
+    }
+  }
+}
