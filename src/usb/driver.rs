@@ -328,16 +328,19 @@ impl EdgeTpuUsbDriver {
         })
     }
 
+    pub fn read_output_into(&self, dst: &mut [u8], timeout: Duration) -> Result<usize, CoralError> {
+        self.handle
+            .read_bulk(EP_BULK_IN, dst, timeout)
+            .map_err(CoralError::from)
+    }
+
     pub fn read_output_bytes_with_timeout(
         &self,
         size: usize,
         timeout: Duration,
     ) -> Result<Vec<u8>, CoralError> {
         let mut out = vec![0u8; size];
-        let read = self
-            .handle
-            .read_bulk(EP_BULK_IN, &mut out, timeout)
-            .map_err(CoralError::from)?;
+        let read = self.read_output_into(&mut out, timeout)?;
         out.truncate(read);
         Ok(out)
     }

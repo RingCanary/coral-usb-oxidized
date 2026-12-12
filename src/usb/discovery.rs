@@ -5,7 +5,7 @@ use crate::usb_ids::{
 };
 use rusb::{Context, Device, DeviceDescriptor, UsbContext};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CoralUsbDeviceInfo {
     pub bus: u8,
     pub address: u8,

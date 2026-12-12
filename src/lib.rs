@@ -4,6 +4,7 @@ mod control_plane;
 mod delegate;
 #[cfg(feature = "legacy-runtime")]
 mod device;
+pub mod engine;
 mod error;
 mod family_profile;
 mod flatbuffer;
@@ -31,6 +32,10 @@ pub use crate::control_plane::{
 pub use crate::delegate::{version, EdgeTPUDelegate};
 #[cfg(feature = "legacy-runtime")]
 pub use crate::device::{is_device_connected, CoralDevice};
+pub use crate::engine::{
+    CoralEngine, DenseOverride, EngineConfig, EngineError, EngineStatus, ModelSpec, Phase,
+    PreparedModel, SetupProfile,
+};
 pub use crate::error::{CoralError, DenseGemmError, TfLiteError};
 pub use crate::family_profile::{
     DenseFamilyInstructionPatchDimMatch, DenseFamilyInstructionPatchGeneric,
