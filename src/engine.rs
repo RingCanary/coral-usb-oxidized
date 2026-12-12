@@ -53,6 +53,7 @@ pub struct EngineConfig {
     pub recover_once: bool,
     pub max_total_recoveries: u64,
     pub reset_on_switch: bool,
+    pub reinit_on_switch: bool,
 }
 
 impl Default for EngineConfig {
@@ -68,6 +69,7 @@ impl Default for EngineConfig {
             recover_once: true,
             max_total_recoveries: 2,
             reset_on_switch: false,
+            reinit_on_switch: false,
         }
     }
 }
@@ -536,6 +538,7 @@ pub struct EngineStatus {
 pub(crate) trait Transport: Sized {
     fn connect(cfg: &EngineConfig) -> Result<Self, EngineError>;
     fn reconnect_after_reset(self, cfg: &EngineConfig) -> Result<Self, EngineError>;
+    fn reapply_setup(&self, cfg: &EngineConfig) -> Result<(), EngineError>;
     fn device_info(&self) -> CoralUsbDeviceInfo;
     fn send(&self, tag: DescriptorTag, data: &[u8]) -> Result<(), CoralError>;
     fn event(&self, timeout: Duration) -> Result<EventPacket, CoralError>;
@@ -681,6 +684,16 @@ impl Transport for UsbTransport {
         Self::claim_and_setup(runtime_driver, cfg)
     }
 
+    fn reapply_setup(&self, cfg: &EngineConfig) -> Result<(), EngineError> {
+        let steps = cfg.setup.steps();
+        self.driver
+            .apply_vendor_steps(&steps, cfg.verify_setup_reads)
+            .map_err(|source| EngineError::Usb {
+                phase: Phase::Setup,
+                source,
+            })
+    }
+
     fn device_info(&self) -> CoralUsbDeviceInfo {
         self.driver.device_info()
     }
@@ -759,7 +772,11 @@ impl<T: Transport> EngineCore<T> {
         Ok(())
     }
 
-    fn preload_on_driver(driver: &T, model: &PreparedModel) -> Result<(), EngineError> {
+    fn preload_on_driver(
+        driver: &T,
+        model: &PreparedModel,
+        timeout: Duration,
+    ) -> Result<(), EngineError> {
         for prog in &model.preload {
             for chunk in &prog.instructions {
                 driver
@@ -777,6 +794,9 @@ impl<T: Transport> EngineCore<T> {
                         source,
                     })?;
             }
+            // PARAMETER_CACHING completes with an event packet on EP 0x82.
+            // Draining it prevents EP 0x82 FIFO saturation across model switches.
+            let _ = driver.event(timeout.min(Duration::from_millis(500)));
         }
         Ok(())
     }
@@ -810,7 +830,7 @@ impl<T: Transport> EngineCore<T> {
             }
         };
 
-        if let Err(recovery) = Self::preload_on_driver(&fresh, &target) {
+        if let Err(recovery) = Self::preload_on_driver(&fresh, &target, self.config.timeout) {
             self.session = Session::Offline;
             return Err(EngineError::RecoveryFailed {
                 original: Box::new(original),
@@ -844,12 +864,18 @@ impl<T: Transport> EngineCore<T> {
                     self.generation += 1;
                     (fresh, true)
                 } else {
+                    if self.config.reinit_on_switch {
+                        if let Err(err) = d.reapply_setup(&self.config) {
+                            self.model_switches += 1;
+                            return self.recover_and_preload(Some(d), model, err);
+                        }
+                    }
                     (d, true)
                 }
             }
         };
 
-        match Self::preload_on_driver(&driver, &model) {
+        match Self::preload_on_driver(&driver, &model, self.config.timeout) {
             Ok(()) => {
                 if was_resident {
                     self.model_switches += 1;
@@ -1157,6 +1183,10 @@ mod tests {
                 }
                 Ok(Self)
             })
+        }
+
+        fn reapply_setup(&self, _cfg: &EngineConfig) -> Result<(), EngineError> {
+            Ok(())
         }
 
         fn device_info(&self) -> CoralUsbDeviceInfo {

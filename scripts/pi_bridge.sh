@@ -112,7 +112,7 @@ HASHES
         extra_flags=()
         while (($# > 0)); do
             case "$1" in
-                --reset-on-switch) extra_flags+=("--reset-on-switch"); shift ;;
+                --reset-on-switch|--reinit-on-switch) extra_flags+=("$1"); shift ;;
                 *) echo "unknown serve option: $1" >&2; exit 2 ;;
             esac
         done

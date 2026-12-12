@@ -828,6 +828,7 @@ struct CliConfig {
     client_timeout_ms: u64,
     max_payload_bytes: usize,
     reset_on_switch: bool,
+    reinit_on_switch: bool,
     setup_profile: SetupProfile,
 }
 
@@ -843,6 +844,7 @@ Options:\n\
   --client-timeout-ms N     TCP client read/write timeout in ms (default: 30000)\n\
   --max-payload-bytes N     Maximum binary frame payload in bytes (default: 134217728)\n\
   --reset-on-switch         Force USB reset when switching between models\n\
+  --reinit-on-switch        Re-apply CSR runtime setup (no USB reset) when switching models\n\
   --setup-libedgetpu        Use libedgetpu 95-step setup sequence\n\
   -h, --help                Show help"
     );
@@ -864,6 +866,7 @@ fn parse_args() -> Result<CliConfig, Box<dyn Error>> {
         client_timeout_ms: 30_000,
         max_payload_bytes: DEFAULT_MAX_PAYLOAD_BYTES,
         reset_on_switch: false,
+        reinit_on_switch: false,
         setup_profile: SetupProfile::XrayWritesOnly,
     };
 
@@ -910,6 +913,7 @@ fn parse_args() -> Result<CliConfig, Box<dyn Error>> {
                     .parse()?;
             }
             "--reset-on-switch" => cfg.reset_on_switch = true,
+            "--reinit-on-switch" => cfg.reinit_on_switch = true,
             "--setup-libedgetpu" => cfg.setup_profile = SetupProfile::LibedgetpuKnownGood,
             other => return Err(format!("unknown argument: {}", other).into()),
         }
@@ -975,6 +979,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         timeout: Duration::from_millis(cfg.timeout_ms),
         setup: cfg.setup_profile,
         reset_on_switch: cfg.reset_on_switch,
+        reinit_on_switch: cfg.reinit_on_switch,
         ..EngineConfig::default()
     };
 
@@ -982,13 +987,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     let st = engine.status();
     if let Some(dev) = st.device {
         eprintln!(
-            "coral_worker ready: bus={} addr={} id={:04x}:{:04x} models={} reset_on_switch={}",
+            "coral_worker ready: bus={} addr={} id={:04x}:{:04x} models={} reset_on_switch={} reinit_on_switch={}",
             dev.bus,
             dev.address,
             dev.vendor_id,
             dev.product_id,
             manifest.len(),
-            cfg.reset_on_switch
+            cfg.reset_on_switch,
+            cfg.reinit_on_switch
         );
     }
 

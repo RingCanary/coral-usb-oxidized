@@ -59,6 +59,7 @@ class CoralClient:
         pi_host: str | None = None,
         *,
         reset_on_switch: bool = False,
+        reinit_on_switch: bool = False,
         bridge_path: Path | None = None,
     ) -> CoralClient:
         bridge = bridge_path or Path(__file__).resolve().with_name("pi_bridge.sh")
@@ -68,6 +69,8 @@ class CoralClient:
         cmd = [str(bridge), "serve"]
         if reset_on_switch:
             cmd.append("--reset-on-switch")
+        if reinit_on_switch:
+            cmd.append("--reinit-on-switch")
         proc = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE,

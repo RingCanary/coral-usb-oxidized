@@ -32,6 +32,19 @@ replay tools; zero compilation on Pi 5).
   two-pass EBU R128 `loudnorm`, HUD, EDL, and `storyboard.png` in **10.8 s total wall time**
   (only **286 ms** total Coral TPU time across all 4 passes).
 
+### Full 18-Layer Tiny LLM on Pure-`rusb` (`unsloth/gemma-3-270m-it`, Pi 5 Coral)
+
+- **Setup:** All 18 layers (90 linear projections: fused `[Q;K;V]`, `O`, `gate`, `up`, `down`) zero-padded into Coral's bundled `dense_2048` template (`0 / 16,384` mismatches vs `rint(acc / 127)`). Zero `edgetpu_compiler`, zero `libedgetpu`, zero tiling; RMSNorm, QK-norm, RoPE, GQA attention, KV cache, GeGLU, and 262k LM head run on the host (`scripts/coral_gemma3_270m.py`).
+- **Stability breakthrough:** Draining the 16-byte `PARAMETER_CACHING` completion event on `EP 0x82` in `CoralEngine::preload_on_driver` eliminated the 6-deep event-FIFO deadlock. Verified across **1,169 consecutive 4.19 MB model switches** and **21,510 invocations** in one session with **`0` recoveries and `0` USB resets** (`16.65 ms/switch` over Tailscale SSH).
+- **Parity (`"What is the capital of France? Answer in one short sentence."`, `qmax_x=64`):**
+  - CPU fp32 output: `"Paris\n"`
+  - Pi 5 Coral output (18/18 layers): `"The capital of France is Paris.\n\n"` (exact bit-for-bit match to local integer sim; logit correlation `0.778`, `coral_top1_in_cpu_top5=True`, saturation `0.047%`)
+  - Hybrid 1/18 Coral layer: `"Paris\n"` (`top1_match=True`, logit correlation `0.995`)
+- **Throughput (all 18 layers cached in Pi 5 RAM, over Tailscale SSH):**
+  - Steady-state TPU compute: **`0.280 ms/row`**
+  - Warm decode (`seq_len=1`): **`1,579 ms/token`** (~1.49 s spent streaming 90 × 4.19 MB matrices from Pi 5 RAM over USB 3)
+  - Warm prefill scaling: `seq_len=1` → `0.64 tok/s`, `seq_len=16` → `7.08 tok/s`, `seq_len=64` → `14.66 tok/s`, **`seq_len=128` → `18.07 tok/s`**
+
 ### One-shot bridge baseline (for comparison)
 
 - **Dense replay:** 10/10 [reference hashes](dense_gemm_replay_benchmark_2026-03-06.md)

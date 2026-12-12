@@ -94,6 +94,25 @@ uv run --no-project --with numpy python scripts/coral_media_engine.py clip.mp4 \
   --out-dir /tmp/coral-edit --audio-coral both --edit-mode highlight --target-duration 30
 ```
 
+## Run a tiny LLM (`unsloth/gemma-3-270m-it`) on Pi 5 Coral
+
+`scripts/coral_gemma3_270m.py` runs all 18 layers (90 `dense_2048` projections:
+fused `[Q;K;V]`, `O`, `gate`, `up`, `down`) on the persistent Pi 5 `coral_worker`
+with zero `edgetpu_compiler`, zero tiling, and zero USB resets:
+
+```bash
+# Download ungated BF16 safetensors (~545 MB) to /tmp/opencode/gemma-3-270m-it
+mkdir -p /tmp/opencode/gemma-3-270m-it
+for f in config.json tokenizer.json tokenizer_config.json model.safetensors; do
+  curl -fsSL -o "/tmp/opencode/gemma-3-270m-it/$f" \
+    "https://huggingface.co/unsloth/gemma-3-270m-it/resolve/main/$f"
+done
+
+# Run full 18-layer CPU vs Pi 5 Coral comparison + warm prefill benchmark
+uv run --no-project --with numpy --with tokenizers python scripts/coral_gemma3_270m.py \
+  --coral-layers 18 --max-new-tokens 16 --prefill-bench
+```
+
 ## One-shot batch protocol
 
 Send a complete batch on standard input. Diagnostics go to stderr; stdout
