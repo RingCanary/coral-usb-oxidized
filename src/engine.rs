@@ -51,6 +51,7 @@ pub struct EngineConfig {
     pub setup: SetupProfile,
     pub verify_setup_reads: bool,
     pub recover_once: bool,
+    pub max_total_recoveries: u64,
     pub reset_on_switch: bool,
 }
 
@@ -65,6 +66,7 @@ impl Default for EngineConfig {
             setup: SetupProfile::XrayWritesOnly,
             verify_setup_reads: false,
             recover_once: true,
+            max_total_recoveries: 2,
             reset_on_switch: false,
         }
     }
@@ -785,7 +787,10 @@ impl<T: Transport> EngineCore<T> {
         target: Arc<PreparedModel>,
         original: EngineError,
     ) -> Result<(), EngineError> {
-        if !self.config.recover_once || !original.is_recoverable() {
+        if !self.config.recover_once
+            || !original.is_recoverable()
+            || self.recoveries >= self.config.max_total_recoveries
+        {
             self.session = Session::Offline;
             return Err(original);
         }
@@ -1433,5 +1438,33 @@ mod tests {
             }),
         );
         assert!(bad.is_err());
+    }
+
+    #[test]
+    fn lifetime_recovery_cap_prevents_reset_storms() {
+        let mut script = Script::default();
+        script.reads.push_back(ReadPlan::Bytes(vec![])); // fail 1 -> rec 1
+        script.reads.push_back(ReadPlan::Bytes(vec![0x11; 8])); // retry ok
+        script.reads.push_back(ReadPlan::Bytes(vec![])); // fail 2 -> cap reached, no reset
+        reset_script(script);
+
+        let a = dummy_model(1, 4, 8, 8, 8);
+        let cfg = EngineConfig {
+            max_total_recoveries: 1,
+            ..EngineConfig::default()
+        };
+        let mut eng = EngineCore::<MockTransport>::open(cfg).unwrap();
+        eng.load(Arc::clone(&a)).unwrap();
+
+        assert_eq!(eng.invoke(&[1, 2, 3, 4]).unwrap(), vec![0x11; 8]);
+        assert_eq!(eng.status().recoveries, 1);
+
+        let err = eng.invoke(&[1, 2, 3, 4]).unwrap_err();
+        assert!(matches!(err, EngineError::ZeroProgress { .. }));
+        assert_eq!(
+            take_ops().iter().filter(|o| matches!(o, Op::Reset)).count(),
+            1
+        );
+        assert!(!eng.status().online);
     }
 }
