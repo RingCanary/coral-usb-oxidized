@@ -10,7 +10,7 @@ The final output is a `512`-dim projected embedding.
 ## Command
 
 ```bash
-cargo run --example clip_vit_full_forward -- \
+cargo run --features legacy-runtime --example clip_vit_full_forward -- \
   <model.safetensors> \
   <template_768x768.tflite> \
   <template_768x3072.tflite> \

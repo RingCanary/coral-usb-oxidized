@@ -1,7 +1,7 @@
 # Phase 2 Dense (M5→M7) Status Update (2026-03-03)
 
 ## Scope
-This update completes M5/M6/M7 tasks from `phase2-todo.md` for Dense-family profiling and controlled instruction semantics, with DUT validation on Pi5 + Coral.
+This update completes M5/M6/M7 tasks from the [Phase 2 checklist](archive/phase2-todo.md) for Dense-family profiling and controlled instruction semantics, with DUT validation on Pi5 + Coral.
 
 ## M5 — Multi-family profiling and coverage
 

@@ -283,7 +283,10 @@ fn parse_lane_priority(value: &str) -> Result<Vec<LanePick>, Box<dyn Error>> {
 
 fn load_base_chunk(path: &Path, chunk_index: usize) -> Result<Vec<u8>, Box<dyn Error>> {
     let blob = fs::read(path)?;
-    Ok(extract_instruction_chunk_from_serialized_executable(&blob, chunk_index)?)
+    Ok(extract_instruction_chunk_from_serialized_executable(
+        &blob,
+        chunk_index,
+    )?)
 }
 
 fn tiles(dim: i64, tile_size: i64) -> i64 {
@@ -495,7 +498,11 @@ fn pick_best_candidate(
         b.exact_ratio
             .partial_cmp(&a.exact_ratio)
             .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| a.mae.partial_cmp(&b.mae).unwrap_or(std::cmp::Ordering::Equal))
+            .then_with(|| {
+                a.mae
+                    .partial_cmp(&b.mae)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
             .then_with(|| a.model.cmp(&b.model))
     });
     (filtered[0].model.clone(), filtered[0].params.clone())
@@ -527,7 +534,11 @@ fn pick_formula(best: &FormulaFit, mode: &str) -> (String, Map<String, Value>) {
         let b_int_err = (b_a - b_a.round()).abs() + (b_b - b_b.round()).abs();
         rank_model(&a.model)
             .cmp(&rank_model(&b.model))
-            .then_with(|| a_int_err.partial_cmp(&b_int_err).unwrap_or(std::cmp::Ordering::Equal))
+            .then_with(|| {
+                a_int_err
+                    .partial_cmp(&b_int_err)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
             .then_with(|| param_i64(&a.params, "div", 1).cmp(&param_i64(&b.params, "div", 1)))
     });
     (exact[0].model.clone(), exact[0].params.clone())
@@ -562,7 +573,8 @@ fn predict_value(
             }
             "tile2div-linear" => {
                 let div = param_i64(params, "div", 1).max(1);
-                let x = ((tiles(target_dim, tile_size) * tiles(target_dim, tile_size)) / div) as f64;
+                let x =
+                    ((tiles(target_dim, tile_size) * tiles(target_dim, tile_size)) / div) as f64;
                 return (param_f64(params, "a", 0.0) * x + param_f64(params, "b", low_val as f64))
                     .round() as i128;
             }
@@ -574,9 +586,9 @@ fn predict_value(
     let tt = tiles(target_dim, tile_size);
     match model {
         "const" => low_val as i128,
-        "tile-linear" | "tile-quadratic" => {
-            interp_domain(low_val, high_val, tl as f64, th as f64, tt as f64, bits, domain)
-        }
+        "tile-linear" | "tile-quadratic" => interp_domain(
+            low_val, high_val, tl as f64, th as f64, tt as f64, bits, domain,
+        ),
         "tile2div-linear" => {
             let div = param_i64(params, "div", 1).max(1);
             interp_domain(
@@ -738,29 +750,32 @@ fn emit_from_field_spec(
 
             let lane_bits = (lane.bytes() * 8) as u8;
             let bit_range = override_rule.and_then(|r| r.bit_range);
-            let (low_eval, high_eval, mid_eval, field_width, mut bits) = if let Some([lo, hi]) = bit_range
-            {
-                let width = hi - lo + 1;
-                let mask = bits_mask(width);
-                (
-                    ((low_val as u64) >> lo) & mask,
-                    ((high_val as u64) >> lo) & mask,
-                    runtime
-                        .mid_dim
-                        .and_then(|mid_dim| vals.get(&mid_dim).copied())
-                        .map(|v| ((v as u64) >> lo) & mask),
-                    width,
-                    width,
-                )
-            } else {
-                (
-                    low_val as u64,
-                    high_val as u64,
-                    runtime.mid_dim.and_then(|mid_dim| vals.get(&mid_dim).copied()).map(|v| v as u64),
-                    lane_bits,
-                    lane_bits,
-                )
-            };
+            let (low_eval, high_eval, mid_eval, field_width, mut bits) =
+                if let Some([lo, hi]) = bit_range {
+                    let width = hi - lo + 1;
+                    let mask = bits_mask(width);
+                    (
+                        ((low_val as u64) >> lo) & mask,
+                        ((high_val as u64) >> lo) & mask,
+                        runtime
+                            .mid_dim
+                            .and_then(|mid_dim| vals.get(&mid_dim).copied())
+                            .map(|v| ((v as u64) >> lo) & mask),
+                        width,
+                        width,
+                    )
+                } else {
+                    (
+                        low_val as u64,
+                        high_val as u64,
+                        runtime
+                            .mid_dim
+                            .and_then(|mid_dim| vals.get(&mid_dim).copied())
+                            .map(|v| v as u64),
+                        lane_bits,
+                        lane_bits,
+                    )
+                };
             if let Some(bits_override) = override_rule.and_then(|r| r.bits) {
                 bits = bits_override;
             }
@@ -856,7 +871,11 @@ fn emit_from_field_spec(
     Ok(out)
 }
 
-fn write_patchspec(path: &Path, payload_len: usize, rules: &[[usize; 2]]) -> Result<(), Box<dyn Error>> {
+fn write_patchspec(
+    path: &Path,
+    payload_len: usize,
+    rules: &[[usize; 2]],
+) -> Result<(), Box<dyn Error>> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -948,7 +967,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         .regimes
         .iter()
         .find(|r| r.channels == channels)
-        .ok_or_else(|| format!("unsupported channels={} in {}", channels, family_spec_path.display()))?;
+        .ok_or_else(|| {
+            format!(
+                "unsupported channels={} in {}",
+                channels,
+                family_spec_path.display()
+            )
+        })?;
 
     let matching_targets: Vec<&TargetSpec> = regime
         .targets
@@ -979,7 +1004,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let mut emitted_rules = if spec.schema_version == 1 {
         if let Some(same_product) = spec.same_product {
-            if target.height
+            if target
+                .height
                 .checked_mul(target.width)
                 .ok_or("target area overflow")?
                 != same_product
@@ -1011,25 +1037,31 @@ fn main() -> Result<(), Box<dyn Error>> {
         if target.source_kind == "noop" {
             Vec::new()
         } else {
-        let field_spec_rel = target
-            .field_spec_json
-            .as_ref()
-            .ok_or("schema_version=2 target missing field_spec_json")?;
-        let anchor_exec_rel = regime
-            .anchor_executable
-            .as_ref()
-            .ok_or("schema_version=2 regime missing anchor_executable")?;
-        let analysis: AnalysisReport =
-            serde_json::from_slice(&fs::read(spec_dir.join(&runtime.analysis_json))?)?;
-        let field_spec: FieldSpecOutput =
-            serde_json::from_slice(&fs::read(spec_dir.join(field_spec_rel))?)?;
-        let base_chunk = load_base_chunk(&spec_dir.join(anchor_exec_rel), runtime.chunk_index)?;
-        let mut rules = emit_from_field_spec(&analysis, &field_spec, &base_chunk, runtime, target.width as i64)?;
-        for rule in &target.lookup_rules {
-            rules.push(*rule);
-        }
-        rules.sort_by_key(|row| row[0]);
-        rules
+            let field_spec_rel = target
+                .field_spec_json
+                .as_ref()
+                .ok_or("schema_version=2 target missing field_spec_json")?;
+            let anchor_exec_rel = regime
+                .anchor_executable
+                .as_ref()
+                .ok_or("schema_version=2 regime missing anchor_executable")?;
+            let analysis: AnalysisReport =
+                serde_json::from_slice(&fs::read(spec_dir.join(&runtime.analysis_json))?)?;
+            let field_spec: FieldSpecOutput =
+                serde_json::from_slice(&fs::read(spec_dir.join(field_spec_rel))?)?;
+            let base_chunk = load_base_chunk(&spec_dir.join(anchor_exec_rel), runtime.chunk_index)?;
+            let mut rules = emit_from_field_spec(
+                &analysis,
+                &field_spec,
+                &base_chunk,
+                runtime,
+                target.width as i64,
+            )?;
+            for rule in &target.lookup_rules {
+                rules.push(*rule);
+            }
+            rules.sort_by_key(|row| row[0]);
+            rules
         }
     };
 
@@ -1041,7 +1073,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let (field_rule_count, lookup_rule_count) = if spec.schema_version == 2 {
         let lookup = target.lookup_rules.len();
-        (Some(emitted_rules.len().saturating_sub(lookup)), Some(lookup))
+        (
+            Some(emitted_rules.len().saturating_sub(lookup)),
+            Some(lookup),
+        )
     } else {
         (None, None)
     };

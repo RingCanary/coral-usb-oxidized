@@ -42,7 +42,7 @@ The repo has a native Rust USB path for:
 Relevant surfaces:
 
 - `examples/rusb_control_plane_probe.rs`
-- `examples/rusb_serialized_exec_replay.rs`
+- `examples/rusb_serialized_exec_replay/main.rs`
 - `src/usb/driver.rs`
 - `docs/rusb_control_plane_probe.md`
 

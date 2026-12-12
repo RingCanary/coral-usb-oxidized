@@ -60,7 +60,7 @@ Purpose:
 Run:
 
 ```bash
-cargo run --example gemm_tiled_rows -- 8192 identity_cycle 1
+cargo run --features legacy-runtime --example gemm_tiled_rows -- 8192 identity_cycle 1
 ```
 
 What it does:
@@ -137,7 +137,7 @@ Purpose:
 Run:
 
 ```bash
-cargo run --example transformer_linear_block -- 8 5 1
+cargo run --features legacy-runtime --example transformer_linear_block -- 8 5 1
 ```
 
 ## 6) Weight-loading verification bridge
@@ -161,7 +161,7 @@ Purpose:
 Run:
 
 ```bash
-cargo run --example gemm_weight_load_verify -- 8 3 1 2
+cargo run --features legacy-runtime --example gemm_weight_load_verify -- 8 3 1 2
 ```
 
 ## 7) Wired f32 stage loading in transformer block
@@ -170,7 +170,7 @@ cargo run --example gemm_weight_load_verify -- 8 3 1 2
 for all six projections:
 
 ```bash
-cargo run --example transformer_linear_block -- 16 3 1 --no-attention --weight-source f32
+cargo run --features legacy-runtime --example transformer_linear_block -- 16 3 1 --no-attention --weight-source f32
 ```
 
 Optional file-backed stage weights:

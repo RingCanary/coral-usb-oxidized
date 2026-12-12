@@ -2,32 +2,63 @@
 
 Rust-first SDK and reverse-engineering workspace for the Google Coral USB Accelerator.
 
-The active path in this repo is pure-`rusb` device control, native replay/materialization tooling, and bounded checked-in family assets validated on a Pi-connected Coral. Compatibility surfaces for `libedgetpu`, TensorFlow Lite, and compiler-assisted reproduction still exist, but they are not the repo front door.
+The native Rust path uses `rusb` to load firmware, send instructions and weights,
+and collect outputs from the Edge TPU. It can replay compiled models and
+materialize specific Dense and Conv2D variants. The delegate examples require
+the optional `legacy-runtime` feature.
 
 ## Start Here
 
-- `docs/index.md`
-- `docs/active_path.md`
-- `docs/phase7_full_control_boundary_2026-03-16.md`
-- `docs/phase7_conv2d_k3_h12_corridor_completion_2026-03-16.md`
-- `tools/README.md`
+- [Pi bridge](docs/pi_bridge.md) — build on a workstation, run on a remote Coral
+- [Workload fit](docs/workload_fit.md) — video, Blender and LLM experiments
+- [Native runtime and supported shapes](docs/active_path.md)
+- [Capture corpus](captures/README.md) and [documentation index](docs/index.md)
 
-Current published bounded status:
+## Remote Pi quick start
+
+On the **workstation** with Rust, `uv`, `curl` and SSH access to a 64-bit Pi
+with Docker and a dedicated USB bus:
+
+```bash
+export PI_HOST=dsh-pi     # SSH alias or user@host
+rustup target add aarch64-unknown-linux-musl
+scripts/pi_bridge.sh status
+scripts/pi_bridge.sh setup
+scripts/pi_bridge.sh probe
+scripts/pi_bridge.sh bench
+```
+
+`setup` cross-compiles locally. `bench` initializes the stick if needed and
+checks ten outputs per Dense model against the published hashes. The bridge
+starts on demand over SSH. Older research harnesses under `scripts/` use
+lab-specific paths and may compile on the Pi.
+
+With FFmpeg installed on the workstation, classify sampled video frames:
+
+```bash
+python3 scripts/classify_video.py clip.mp4 --fps 1 --frames 8
+```
+
+For a custom quantized linear layer, run the [projection parity example](docs/pi_bridge.md#check-a-custom-linear-projection).
+
+## Conv2D research status
 
 - Phase 4: single-op Conv2D `k=3`, same-product family rooted at `16x64`
-- Phase 6: `H=8`, `EO=6496`, `p32/p64/p128`, widths `72..192`
-- Phase 7: `H=12`, `EO=6512`, `p32/p64/p128`, widths `64..192`
+- Phase 6: `H=8`, `EO=6496`, `p32/p64/p128`, widths `72..192` in steps of 4
+- Phase 7: `H=12`, `EO=6512`, `p32/p64/p128`, widths `64..192` in steps of 8
 
-The Phase 7 corridor is fully published through `12x192`, including the previously excluded `p32` tail widths `12x176/184/192`, validated on the Coral device.
+The [published results](docs/phase7_full_control_boundary_2026-03-16.md) cover
+more shapes than this checkout can replay. Bundled Conv2D `.tflite` pairs cover
+Phase 7 `12x128` (anchor) and `12x176/184/192` for all three channel counts.
 
-## Raspberry Pi 5 Setup
+## Direct USB setup (optional, Debian host with a locally attached stick)
 
 ### 1) System packages
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y \
-  git curl build-essential pkg-config libusb-1.0-0-dev clang llvm-dev libclang-dev gnupg
+  git curl build-essential pkg-config libusb-1.0-0-dev
 ```
 
 ### 2) USB permissions
@@ -53,6 +84,7 @@ cargo run --example rusb_serialized_exec_replay -- --help
 ### 4) Compatibility stack, only if explicitly needed
 
 ```bash
+sudo apt-get install -y gnupg
 sudo mkdir -p /etc/apt/keyrings
 curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | \
   sudo gpg --dearmor -o /etc/apt/keyrings/coral-edgetpu.gpg
@@ -66,13 +98,12 @@ See `docs/legacy_compatibility.md` for when that stack is still useful.
 
 ## Quick Entry Points
 
-Active runtime and bounded completion:
+Offline checks on the workstation:
 
 ```bash
-cargo run --example rusb_control_plane_probe -- --verbose-configs
-cargo run --example rusb_serialized_exec_replay -- --help
+cargo test --locked --all-targets
+python3 captures/importers/validate_frontier00_contract.py
 cargo run --bin conv_k3_eo_emit -- --family-spec templates/phase7_conv2d_k3_h12_corridor_6512/family.json --channels 64 --target-height 12 --target-width 192 --out-report /tmp/conv_k3_eo_emit_phase7.json
-bash scripts/phase4_conv2d_k3_completion_demo.sh --family-spec templates/phase7_conv2d_k3_h12_corridor_6512/family.json --pairs p32,p64,p128
 ```
 
 Compatibility examples:

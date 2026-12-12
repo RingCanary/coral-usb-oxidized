@@ -9,6 +9,7 @@ use std::collections::{HashMap, VecDeque};
 use std::env;
 use std::error::Error;
 use std::ffi::CStr;
+use std::io::Write;
 use std::os::raw::c_int;
 use std::path::{Path, PathBuf};
 use std::sync::{
@@ -2836,9 +2837,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             info.product_id,
             info.is_runtime()
         );
-    }
-
-    if config.reset_before_claim {
+    } else if config.reset_before_claim {
         println!(
             "Reset-before-claim enabled; issuing reset, sleeping {} ms, and reopening",
             config.post_reset_sleep_ms
@@ -2860,6 +2859,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         );
     }
 
+    if !info.is_runtime() {
+        return Err("Coral failed to enter runtime mode after USB reset".into());
+    }
     let _ = driver.set_configuration_1();
     driver.claim_interface0()?;
 
@@ -3075,6 +3077,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             run_exe.payload.len()
         );
 
+        let mut output_file = config
+            .output_batch_file
+            .as_ref()
+            .map(std::fs::File::create_new)
+            .transpose()?;
         let mut run_ms_values = Vec::with_capacity(config.runs);
         for run in 0..config.runs {
             println!("RUN {}", run + 1);
@@ -3131,6 +3138,18 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
             }
             let run_ms = run_started.elapsed().as_secs_f64() * 1000.0;
+            if let Some(file) = &mut output_file {
+                if output.len() != config.output_bytes {
+                    return Err(format!(
+                        "short output on run {}: expected {} bytes, got {}",
+                        run + 1,
+                        config.output_bytes,
+                        output.len()
+                    )
+                    .into());
+                }
+                file.write_all(&output)?;
+            }
             run_ms_values.push(run_ms);
             println!("  Run timing: run_ms={:.3}", run_ms);
         }

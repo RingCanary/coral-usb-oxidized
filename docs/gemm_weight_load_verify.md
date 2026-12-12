@@ -22,7 +22,7 @@ Use at least `calibration_rows=8` for stable per-output fits.
 
 ```bash
 eval "$(./tools/bootstrap_arch_stack.sh print-env)"
-cargo run --example gemm_weight_load_verify -- 8 3 1 2
+cargo run --features legacy-runtime --example gemm_weight_load_verify -- 8 3 1 2
 ```
 
 Arguments:

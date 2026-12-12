@@ -81,6 +81,7 @@ pub(crate) struct Config {
     pub(crate) firmware_path: Option<String>,
     pub(crate) input_file: Option<String>,
     pub(crate) input_batch_file: Option<String>,
+    pub(crate) output_batch_file: Option<String>,
     pub(crate) weights_row_major_u8_file: Option<String>,
     pub(crate) weights_row_major_i8_file: Option<String>,
     pub(crate) weights_pattern_index_mod: bool,
@@ -170,6 +171,7 @@ pub(crate) fn usage(program: &str) {
     println!("  --chunk-size N            Descriptor chunk size (default: 1048576)");
     println!("  --input-file PATH         Use raw input bytes from file instead of ramp");
     println!("  --input-batch-file PATH   Use runs*input_bytes raw bytes; row i is sent on run i");
+    println!("  --output-batch-file PATH  Create a new file of raw output rows in run order");
     println!("  --weights-row-major-u8-file PATH  Build parameter stream from row-major u8 weights using family profile shape");
     println!("  --weights-row-major-i8-file PATH  Build parameter stream from row-major i8 weights using family profile shape");
     println!("  --weights-pattern-index-mod       Build row-major synthetic weights value=i%modulus (requires --family-profile)");
@@ -492,6 +494,7 @@ pub(crate) fn parse_args_from(args: Vec<String>) -> Result<Config, Box<dyn Error
         firmware_path: None,
         input_file: None,
         input_batch_file: None,
+        output_batch_file: None,
         weights_row_major_u8_file: None,
         weights_row_major_i8_file: None,
         weights_pattern_index_mod: false,
@@ -624,6 +627,14 @@ pub(crate) fn parse_args_from(args: Vec<String>) -> Result<Config, Box<dyn Error
                     args.get(i)
                         .ok_or("--input-batch-file requires value")?
                         .to_string(),
+                );
+            }
+            "--output-batch-file" => {
+                i += 1;
+                config.output_batch_file = Some(
+                    args.get(i)
+                        .ok_or("--output-batch-file requires value")?
+                        .clone(),
                 );
             }
             "--weights-row-major-u8-file" => {

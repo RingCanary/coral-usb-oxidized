@@ -1,4 +1,4 @@
-# Phase 3 Conv2D TODO
+# Phase 3 Conv2D checklist (archived)
 
 - [x] C0: Kick off a single-op Conv2D-1x1 path (`stride=1`, `padding=same`, `bias=off`) instead of widening directly to general Conv2D.
 - [x] C0: Establish local anchor artifact for `32x32x64 -> 64` and verify executable/package extraction.

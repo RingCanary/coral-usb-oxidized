@@ -4,6 +4,9 @@ This page routes retained historical notes. The active front door is `docs/index
 
 ## Phase History
 
+- [Phase 2 checklist](archive/phase2-todo.md)
+- [Phase 3 checklist](archive/phase3-conv2d-todo.md)
+
 - `docs/phase2_claims_audit_2026-03-03.md`
 - `docs/phase2_dense_m5_m7_2026-03-03.md`
 - `docs/phase2_m5_transition_bootstrap_2026-03-03.md`

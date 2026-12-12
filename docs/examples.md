@@ -4,11 +4,13 @@ Use this page for runnable entry points and deeper workload notes. For the curre
 
 ## Active Native Runtime
 
+For a remote device, start with the [workstation-built Pi bridge](pi_bridge.md).
+For direct access or offline analysis:
+
 - `cargo run --example rusb_control_plane_probe -- --verbose-configs`
 - `cargo run --example rusb_serialized_exec_replay -- --help`
 - `cargo run --example rusb_param_glitch_fuzz -- --help`
 - `cargo run --bin conv_k3_eo_emit -- --family-spec templates/phase7_conv2d_k3_h12_corridor_6512/family.json --channels 64 --target-height 12 --target-width 192 --out-report /tmp/conv_k3_eo_emit_phase7.json`
-- `bash scripts/phase4_conv2d_k3_completion_demo.sh --family-spec templates/phase7_conv2d_k3_h12_corridor_6512/family.json --pairs p32,p64,p128`
 
 ## Compatibility Examples
 

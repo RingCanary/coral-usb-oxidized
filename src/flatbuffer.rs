@@ -629,8 +629,7 @@ pub fn extract_tflite_conv_quantized_weights(
         {
             continue;
         }
-        let stored =
-            blob[buffer_region.start..buffer_region.end].to_vec();
+        let stored = blob[buffer_region.start..buffer_region.end].to_vec();
         let canonical_weights = canonicalize_conv_weight_bytes(
             &stored,
             &shape,
@@ -707,10 +706,9 @@ fn canonicalize_conv_weight_bytes(
         for ky in 0..kernel_size {
             for kx in 0..kernel_size {
                 for ic in 0..in_channels {
-                    let src_idx = (((ky * kernel_size + kx) * in_channels + ic) * out_channels)
-                        + oc;
-                    let dst_idx = (((oc * kernel_size + ky) * kernel_size + kx) * in_channels)
-                        + ic;
+                    let src_idx =
+                        (((ky * kernel_size + kx) * in_channels + ic) * out_channels) + oc;
+                    let dst_idx = (((oc * kernel_size + ky) * kernel_size + kx) * in_channels) + ic;
                     out[dst_idx] = stored[src_idx];
                 }
             }

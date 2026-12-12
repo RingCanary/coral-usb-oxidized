@@ -115,7 +115,8 @@ fn find_metadata(dir: &Path) -> Result<PathBuf, Box<dyn Error>> {
 }
 
 fn count_diffs_in_range(diffs: &[usize], start: usize, end_exclusive: usize) -> usize {
-    diffs.iter()
+    diffs
+        .iter()
         .filter(|&&off| start <= off && off < end_exclusive)
         .count()
 }
@@ -149,8 +150,7 @@ fn analyze_pair(pair_dir: &Path) -> Result<PairReport, Box<dyn Error>> {
         .and_then(|s| s.to_str())
         .ok_or("invalid pair dir name")?
         .to_string();
-    let prep: PrepSummary =
-        serde_json::from_slice(&fs::read(pair_dir.join("PREP_SUMMARY.json"))?)?;
+    let prep: PrepSummary = serde_json::from_slice(&fs::read(pair_dir.join("PREP_SUMMARY.json"))?)?;
     let anchor_meta_path = find_metadata(&pair_dir.join("anchor"))?;
     let target_meta_path = find_metadata(&pair_dir.join("target"))?;
     let anchor_meta: GeneratedConvMetadata = serde_json::from_slice(&fs::read(&anchor_meta_path)?)?;
@@ -194,9 +194,7 @@ fn analyze_pair(pair_dir: &Path) -> Result<PairReport, Box<dyn Error>> {
     let mut total_weight_diffs = 0usize;
     while oc_base < out_channels {
         let bw = (out_channels - oc_base).min(64);
-        let prefix_bytes = bw
-            .checked_mul(8)
-            .ok_or("prefix bytes overflow")?;
+        let prefix_bytes = bw.checked_mul(8).ok_or("prefix bytes overflow")?;
         let weight_region_bytes = bw
             .checked_mul(in_channels)
             .and_then(|v| v.checked_mul(kernel_size))
@@ -248,7 +246,8 @@ fn analyze_pair(pair_dir: &Path) -> Result<PairReport, Box<dyn Error>> {
     {
         "Parameter delta is confined to blockwise effective-scale prefix bytes; stored zero-point bytes and weight region are unchanged.".to_string()
     } else if total_weight_diffs == 0 && total_zp_diffs == 0 {
-        "Parameter delta is prefix-only, but not proven confined to effective-scale bytes alone.".to_string()
+        "Parameter delta is prefix-only, but not proven confined to effective-scale bytes alone."
+            .to_string()
     } else if total_weight_diffs == 0 {
         "Parameter delta touches prefix/meta regions only; weight region is unchanged.".to_string()
     } else {
@@ -401,7 +400,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         ));
     }
 
-    fs::write(run_dir.join("PARAM_ANATOMY_SUMMARY.txt"), root_lines.join("\n") + "\n")?;
+    fs::write(
+        run_dir.join("PARAM_ANATOMY_SUMMARY.txt"),
+        root_lines.join("\n") + "\n",
+    )?;
     println!("{}", run_dir.join("PARAM_ANATOMY_SUMMARY.txt").display());
     Ok(())
 }

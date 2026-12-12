@@ -8,4 +8,4 @@ if [[ -n "${TFLITE_LIB_DIR:-}" ]]; then
   export LD_LIBRARY_PATH="${TFLITE_LIB_DIR}:${LD_LIBRARY_PATH:-}"
 fi
 
-cargo run --example tflite_test
+cargo run --features legacy-runtime --example tflite_test

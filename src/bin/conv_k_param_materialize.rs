@@ -29,7 +29,10 @@ fn next_arg(args: &[String], idx: &mut usize, flag: &str) -> Result<String, Stri
     Ok(args[*idx].clone())
 }
 
-fn expand_weight_scales(out_channels: usize, weight_scales: &[f32]) -> Result<Vec<f32>, DenseGemmError> {
+fn expand_weight_scales(
+    out_channels: usize,
+    weight_scales: &[f32],
+) -> Result<Vec<f32>, DenseGemmError> {
     if weight_scales.len() == out_channels {
         return Ok(weight_scales.to_vec());
     }
@@ -43,7 +46,10 @@ fn expand_weight_scales(out_channels: usize, weight_scales: &[f32]) -> Result<Ve
     )))
 }
 
-fn expand_weight_zero_points(out_channels: usize, weight_zero_points: &[i64]) -> Result<Vec<i64>, DenseGemmError> {
+fn expand_weight_zero_points(
+    out_channels: usize,
+    weight_zero_points: &[i64],
+) -> Result<Vec<i64>, DenseGemmError> {
     if weight_zero_points.is_empty() {
         return Ok(vec![0; out_channels]);
     }
@@ -113,20 +119,15 @@ fn materialize_param_stream(
     let weight_scales = expand_weight_scales(out_channels, weight_scales)?;
     let weight_zero_points = expand_weight_zero_points(out_channels, weight_zero_points)?;
     let output_recip = 1.0f32 / output_scale;
-    let prefix_total = out_channels
-        .checked_mul(8)
-        .ok_or("prefix_total overflow")?;
+    let prefix_total = out_channels.checked_mul(8).ok_or("prefix_total overflow")?;
     let total_len = prefix_total
         .checked_add(expected_weight_len)
         .ok_or("stream length overflow")?;
     let mut out = vec![0u8; total_len];
 
     let ic_group_count = in_channels / 4;
-    let use_kernel_major_groups = kernel_size == 3
-        && in_channels == 32
-        && out_channels == 32
-        && height == 12
-        && width >= 176;
+    let use_kernel_major_groups =
+        kernel_size == 3 && in_channels == 32 && out_channels == 32 && height == 12 && width >= 176;
 
     let mut block_start = 0usize;
     let mut oc_base = 0usize;
@@ -220,8 +221,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let metadata_path = metadata_path.ok_or("missing --metadata")?;
     let out_path = out_path.ok_or("missing --out")?;
 
-    let metadata: GeneratedConvMetadata =
-        serde_json::from_slice(&fs::read(&metadata_path)?)?;
+    let metadata: GeneratedConvMetadata = serde_json::from_slice(&fs::read(&metadata_path)?)?;
     let model_bytes = fs::read(&model_path)?;
     let quant = extract_tflite_conv_quantized_weights(
         &model_bytes,

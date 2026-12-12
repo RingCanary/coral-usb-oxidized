@@ -22,7 +22,7 @@ row-major inputs, and reports:
 ## Command
 
 ```bash
-cargo run --example clip_vit_block_tpu_pipeline -- \
+cargo run --features legacy-runtime --example clip_vit_block_tpu_pipeline -- \
   <model.safetensors> \
   <template_768x768.tflite> \
   <template_768x3072.tflite> \

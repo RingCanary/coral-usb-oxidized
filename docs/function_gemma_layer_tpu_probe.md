@@ -13,7 +13,7 @@ It validates:
 ## Command
 
 ```bash
-cargo run --example function_gemma_layer_tpu_probe -- \
+cargo run --features legacy-runtime --example function_gemma_layer_tpu_probe -- \
   <model.safetensors> \
   <template_edgetpu.tflite> \
   <layer_idx> \

@@ -6,6 +6,7 @@ This page describes the current repo front door. Use `docs/index.md` for the bro
 
 - pure-`rusb` runtime execution
 - native Rust reverse-engineering and materialization helpers
+- Frontier 00 historical capture normalization under `captures/` (no claim widening)
 - bounded checked-in family assets only when unavoidable
 - Pi replay helpers under `scripts/`
 
@@ -26,14 +27,17 @@ For current control boundaries and completion results:
 - `docs/phase7_conv2d_k3_h12_corridor_completion_2026-03-16.md`
 - `docs/phase4_conv2d_k3_completion_2026-03-16.md`
 - `docs/phase6_conv2d_k3_h8_corridor_completion_2026-03-16.md`
+- `docs/frontier00_trace_contract_stub_2026-03-16.md`
 - `templates/phase4_conv2d_k3_sameprod_6512/family.json`
 - `templates/phase6_conv2d_k3_h8_corridor_6496/family.json`
 - `templates/phase7_conv2d_k3_h12_corridor_6512/family.json`
+- `captures/frontier00_claim_map.tsv`
 - `WORKLOG.md`
 
 ## Validation Entry Points
 
-For active runtime smoke checks:
+For a remote Pi, use the [SSH bridge](pi_bridge.md). It builds on the
+workstation and runs the USB driver on the Pi. For a locally attached stick:
 
 ```bash
 cargo check --lib
@@ -41,23 +45,33 @@ cargo run --example rusb_control_plane_probe -- --verbose-configs
 cargo run --example rusb_serialized_exec_replay -- --help
 ```
 
-For bounded completion helpers:
+For Frontier 00 capture corpus checks:
+
+```bash
+python3 captures/importers/validate_frontier00_contract.py
+```
+
+The [inventory and import scripts](../captures/README.md) require external
+historical traces and regenerate data. They are not validation steps.
+
+For offline instruction generation (no device or external model required):
 
 ```bash
 cargo run --bin conv_k3_eo_emit -- --family-spec templates/phase4_conv2d_k3_sameprod_6512/family.json --channels 64 --target-height 64 --out-report /tmp/conv_k3_eo_emit.json
-bash scripts/phase4_conv2d_k3_completion_demo.sh
 
 cargo run --bin conv_k3_eo_emit -- --family-spec templates/phase5_conv2d_k3_h8_band_6496/family.json --channels 64 --target-height 8 --target-width 140 --out-report /tmp/conv_k3_eo_emit_phase5.json
-bash scripts/phase4_conv2d_k3_completion_demo.sh --family-spec templates/phase5_conv2d_k3_h8_band_6496/family.json --pairs p32,p64,p128 --target-height 8 --target-widths 104,116,128,140,152
 
 cargo run --bin conv_k3_eo_emit -- --family-spec templates/phase6_conv2d_k3_h8_corridor_6496/family.json --channels 64 --target-height 8 --target-width 192 --out-report /tmp/conv_k3_eo_emit_phase6.json
-bash scripts/phase4_conv2d_k3_completion_demo.sh --family-spec templates/phase6_conv2d_k3_h8_corridor_6496/family.json --pairs p32,p64,p128
 
 cargo run --bin conv_k3_eo_emit -- --family-spec templates/phase7_conv2d_k3_h12_corridor_6512/family.json --channels 64 --target-height 12 --target-width 192 --out-report /tmp/conv_k3_eo_emit_phase7.json
-bash scripts/phase4_conv2d_k3_completion_demo.sh --family-spec templates/phase7_conv2d_k3_h12_corridor_6512/family.json --pairs p32,p64,p128
 ```
 
 ## Published Bounded Families
+
+The families below describe historical validation. Only Phase 7 widths
+128 (anchor), 176, 184 and 192 have Conv2D TFLite assets in this checkout.
+The old `phase4_conv2d_k3_completion_demo.sh` harness builds on its target Pi
+and assumes a separate lab environment.
 
 Bounded Phase 4 completion is now achieved for:
 
@@ -102,6 +116,8 @@ Bounded Phase 7 completion is now also achieved for:
 
 The active frontier is now beyond the completed `H=8` and `H=12` corridors:
 
+- extend Frontier 00 historical capture normalization without widening any claim
+- measure end-to-end workload costs including transfers and model switching
 - compress lookup residue further toward a more reusable law
 - test whether the schema-v2 corridor model extends beyond `fixed_height=8` and `fixed_height=12`
 - close the remaining Dense EO target-state gap for unseen target dimensions
@@ -111,5 +127,8 @@ The active frontier is now beyond the completed `H=8` and `H=12` corridors:
 
 - `docs/index.md`
 - `docs/examples.md`
+- `captures/README.md`
+- [Workload fit](workload_fit.md)
+- [Pi bridge](pi_bridge.md)
 - `docs/legacy_compatibility.md`
 - `docs/archive_index.md`

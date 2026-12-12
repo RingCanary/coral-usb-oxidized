@@ -24,7 +24,7 @@ through `PreparedDenseGemm`.
 
 ```bash
 eval "$(./tools/bootstrap_arch_stack.sh print-env)"
-cargo run --example transformer_linear_block -- 8 5 1
+cargo run --features legacy-runtime --example transformer_linear_block -- 8 5 1
 ```
 
 Arguments:

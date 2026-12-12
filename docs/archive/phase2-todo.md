@@ -1,4 +1,4 @@
-# Phase 2 TODO (M5-M8)
+# Phase 2 checklist (M5-M8, archived)
 
 - [x] M5: Generate family transition map from size table and refresh on every new dim compile.
 - [x] M5: Cover recurrent families with >=3 members where missing:

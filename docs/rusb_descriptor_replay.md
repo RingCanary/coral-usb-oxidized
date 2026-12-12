@@ -15,7 +15,7 @@ Add a pure-Rust USB path that can:
    - named CSR map and helper utilities (`split_offset`, register formatting)
    - `EDGETPUXRAY_RUNTIME_SETUP_SEQUENCE` (52-step sequence recovered from
      `geohot/edgetpuxray`)
-2. `src/usb_driver.rs`
+2. `src/usb/` (discovery, driver, protocol and transfer modules)
    - `EdgeTpuUsbDriver` with:
      - device discovery/open/claim
      - vendor read/write32/64
@@ -25,9 +25,12 @@ Add a pure-Rust USB path that can:
 3. `src/flatbuffer.rs`
    - `extract_serialized_executables_from_tflite()`
    - executable metadata (`type`, payload, parameter-region offsets)
-4. `examples/rusb_serialized_exec_replay.rs`
+4. `examples/rusb_serialized_exec_replay/main.rs`
    - end-to-end replay attempt from compiled `.tflite`
    - supports bootstrap flow for `EXECUTION_ONLY + PARAMETER_CACHING`
+   - `--input-batch-file` reads one raw input row per run; `--output-batch-file`
+     creates a new file with one `--output-bytes` row per run in the same order.
+     Discard partial files on failure. See the [Pi bridge](pi_bridge.md).
 
 ## Pi5 test status (2026-02-25)
 

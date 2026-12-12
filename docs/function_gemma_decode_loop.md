@@ -13,7 +13,7 @@ This example runs an autoregressive Function-Gemma decode loop in Rust with:
 ## Command
 
 ```bash
-cargo run --example function_gemma_decode_loop -- \
+cargo run --features legacy-runtime --example function_gemma_decode_loop -- \
   <model.safetensors> \
   <templates_dir> \
   <prompt_token_ids_csv> \

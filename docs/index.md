@@ -4,7 +4,9 @@ This is the front door for the active `coral-usb-oxidized` repo surface.
 
 ## Start Here
 
-- `docs/active_path.md`
+- [Pi bridge](pi_bridge.md)
+- [Workload fit](workload_fit.md)
+- [Native runtime](active_path.md)
 - `docs/phase7_full_control_boundary_2026-03-16.md`
 - `docs/phase7_conv2d_k3_h12_corridor_completion_2026-03-16.md`
 - `tools/README.md`
@@ -19,6 +21,15 @@ Use these when working on the current native control path:
 - `docs/phase6_conv2d_k3_h8_corridor_completion_2026-03-16.md`
 - `docs/phase7_conv2d_k3_h12_corridor_completion_2026-03-16.md`
 - `docs/phase7_full_control_boundary_2026-03-16.md`
+
+## Capture Corpus
+
+Use these for Frontier 00 historical capture normalization:
+
+- `captures/README.md`
+- `docs/frontier00_trace_contract_stub_2026-03-16.md`
+- `captures/frontier00_claim_map.tsv`
+- `captures/schema/`
 
 ## Examples And Workflows
 

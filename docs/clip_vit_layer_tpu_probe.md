@@ -7,7 +7,7 @@ reports a CPU-accumulator vs TPU affine fit.
 ## Command
 
 ```bash
-cargo run --example clip_vit_layer_tpu_probe -- \
+cargo run --features legacy-runtime --example clip_vit_layer_tpu_probe -- \
   <model.safetensors> \
   <template_edgetpu.tflite> \
   <layer_idx> \

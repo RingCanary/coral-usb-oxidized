@@ -19,6 +19,9 @@ predict_mode=threepoint
   h12_w152: source=rule_lookup lookup_rules=91
   h12_w160: source=rule_lookup lookup_rules=32
   h12_w168: source=rule_lookup lookup_rules=62
+  h12_w176: source=rule_lookup lookup_rules=63
+  h12_w184: source=rule_lookup lookup_rules=60
+  h12_w192: source=rule_lookup lookup_rules=0
   max_lookup_rules=91
 [p64] channels=64
   h12_w64: source=rule_lookup lookup_rules=0
@@ -35,6 +38,9 @@ predict_mode=threepoint
   h12_w152: source=rule_lookup lookup_rules=22
   h12_w160: source=rule_lookup lookup_rules=13
   h12_w168: source=rule_lookup lookup_rules=20
+  h12_w176: source=rule_lookup lookup_rules=18
+  h12_w184: source=rule_lookup lookup_rules=20
+  h12_w192: source=rule_lookup lookup_rules=0
   max_lookup_rules=29
 [p128] channels=128
   h12_w64: source=rule_lookup lookup_rules=0
@@ -51,4 +57,7 @@ predict_mode=threepoint
   h12_w152: source=rule_lookup lookup_rules=25
   h12_w160: source=rule_lookup lookup_rules=11
   h12_w168: source=rule_lookup lookup_rules=21
+  h12_w176: source=rule_lookup lookup_rules=21
+  h12_w184: source=rule_lookup lookup_rules=22
+  h12_w192: source=rule_lookup lookup_rules=0
   max_lookup_rules=28
