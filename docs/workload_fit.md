@@ -7,14 +7,32 @@ Blender render backend, programmable graphics pipeline or video codec.
 | Goal | Practical use |
 | --- | --- |
 | Blender | Render with Cycles or Eevee on the CPU/GPU. The Coral can tag rendered frames for review; it cannot trace rays, rasterize geometry or run Blender shaders. |
-| Video | Decode and resize on the workstation. Use [MobileNet on the Pi](pi_bridge.md#classify-video-samples) to label samples. Classification gives one scene label per frame, not bounding boxes or motion tracking. Encode with FFmpeg on the host. |
-| LLM experiments | Try the [custom projection](pi_bridge.md#check-a-custom-linear-projection) with many rows sharing weights. Keep attention, KV cache, normalization and sampling on the host. A GGUF model cannot run directly on the stick. |
+| Video & Audio | Decode, STFT/DSP, and FFmpeg rendering stay on the workstation. The persistent Pi 5 `coral_worker` runs MobileNet embeddings (scene cuts), MobileNet tagging, `voice_commands` audio spectrograms, and custom 2688² quantized acoustic filterbanks in one session (`scripts/coral_media_engine.py`). |
+| LLM experiments | Try `coral_worker`'s reset-free custom weight reload (`dense_2688`, ~51 ms load, 0.275 ms/row) with batched rows sharing weights. Keep attention, KV cache, normalization and sampling on the host. A GGUF model cannot run directly on the stick. |
 
-## Measured on a Pi 5 over SSH, 2026-12-12
+## Measured on a Pi 5 over SSH/Tailnet, 2026-12-12
 
-The workstation cross-compiled the Rust `rusb` binaries. The Pi ran them
-against one USB 3 Coral. **Run time** below includes the Pi-side invocation
-and USB transfers, excluding container startup, reset, preload and SSH.
+The workstation cross-compiled static ARM64 `rusb` binaries (`coral_worker` +
+replay tools; zero compilation on Pi 5).
+
+### Persistent `coral_worker` (4 models, 223 invokes, 3 reset-free switches, 0 recoveries)
+
+| Model / Pass | Load / Select | Steady-state TPU | Throughput | Verification |
+| --- | ---: | ---: | ---: | --- |
+| `mobilenet_v1_224_embed` (1024-D) | 10.74 ms | 3.55 ms/frame | ~281 FPS | 4/4 exact scene cuts (`0.000 s` err) |
+| `mobilenet_v1_224` (1001 classes) | 13.85 ms | 4.14 ms/frame | ~241 FPS | 100% top-1 parity on golden scenes |
+| `dense_2688` custom audio filterbank | 51.44 ms | 0.275 ms/row | ~3,636 rows/s (~26.3 GMAC/s) | **0 / 10,752** byte mismatches vs CPU int32 |
+| `voice_commands` v0.8 (`198×32` log-mel) | 1.69 ms | 0.984 ms/window | ~1,016 win/s | 152→149 wire trim, 99.6% negative on tones |
+
+- **Tailnet TCP daemon (`100.81.81.15:8787`)**: resident model survives client
+  disconnect/reconnect; 16 `dense_2688` rows completed in **4.52 ms TPU / 13.86 ms total wall time** over Tailscale.
+- **End-to-end Media Studio (`scripts/test_coral_media_e2e.py`)**: 15.00 s 5-scene
+  fixture with 1.0 s silence and 120 BPM pulses -> detected exact cuts `[3, 6, 9, 12] s`,
+  silence `[7.5, 8.5] s`, `120.0 BPM`, rendered `13.80 s` (`av_drift = 0.000 s`) with
+  two-pass EBU R128 `loudnorm`, HUD, EDL, and `storyboard.png` in **10.8 s total wall time**
+  (only **286 ms** total Coral TPU time across all 4 passes).
+
+### One-shot bridge baseline (for comparison)
 
 - **Dense replay:** 10/10 [reference hashes](dense_gemm_replay_benchmark_2026-03-06.md)
   matched for each of 2048², 2304² and 2688². Mean run times were 0.315,

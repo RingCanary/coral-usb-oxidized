@@ -33,10 +33,18 @@ checks ten outputs per Dense model against the published hashes. The bridge
 starts on demand over SSH. Older research harnesses under `scripts/` use
 lab-specific paths and may compile on the Pi.
 
-With FFmpeg installed on the workstation, classify sampled video frames:
+With FFmpeg installed on the workstation, run the persistent Coral worker or full video/audio analysis & auto-editing engine:
 
 ```bash
-python3 scripts/classify_video.py clip.mp4 --fps 1 --frames 8
+# Persistent SSH stdio worker benchmark (~0.28 ms/row on dense_2688)
+python3 scripts/coral_client.py bench --model dense_2688 --rows 32
+
+# Full video + audio analysis & FFmpeg auto-editing end-to-end test on Pi 5
+uv run --no-project --with numpy python scripts/test_coral_media_e2e.py
+
+# Analyze & auto-edit your own clip
+uv run --no-project --with numpy python scripts/coral_media_engine.py clip.mp4 \
+  --out-dir /tmp/coral-edit --audio-coral both --edit-mode highlight --target-duration 30
 ```
 
 For a custom quantized linear layer, run the [projection parity example](docs/pi_bridge.md#check-a-custom-linear-projection).

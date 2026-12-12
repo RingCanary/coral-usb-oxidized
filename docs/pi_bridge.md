@@ -35,7 +35,66 @@ address on cold boot. If the bus is shared, move the stick to a dedicated
 USB 3 port. If opening it fails, check the device node's group permissions
 for both USB IDs. Stop other users of the stick before running a job.
 
-## Batch protocol
+## Persistent inference worker (recommended)
+
+Instead of paying container startup, USB reset, and weight preload on every job,
+run `coral_worker` (`src/bin/coral_worker.rs`) persistently on the Pi 5. It speaks
+a minimal `CRL1` binary-framed RPC protocol (`magic + u32 hdr_len + u64 pay_len + JSON + raw bytes`)
+with zero extra Cargo dependencies, keeps one model resident in Coral SRAM, switches
+between staged models without USB reset, and recovers automatically on transport faults.
+
+### Mode A: zero-port SSH stdio worker
+
+```bash
+# Bench 32 resident 2688x2688 Dense rows over a single persistent SSH pipe
+python3 scripts/coral_client.py bench --model dense_2688 --rows 32
+
+# List staged models on the Pi
+python3 scripts/coral_client.py models
+```
+
+### Mode B: persistent Pi 5 TCP daemon (survives client disconnects)
+
+```bash
+# Bind to loopback (127.0.0.1:8787) or Tailscale IP (--tailnet)
+scripts/pi_bridge.sh start --tailnet
+scripts/pi_bridge.sh status
+python3 scripts/coral_client.py --tcp "$(ssh dsh-pi tailscale ip -4 | head -n1):8787" bench --model mobilenet_v1_224 --rows 16
+scripts/pi_bridge.sh logs --tail 20
+scripts/pi_bridge.sh stop
+```
+
+### Staged models (`scripts/pi/manifest.json`)
+
+| Model name | Input bytes | Wire / logical out | Role |
+| --- | ---: | ---: | --- |
+| `mobilenet_v1_224` | 150,528 | 1,008 / 1,001 | ImageNet classification |
+| `mobilenet_v1_224_embed` | 150,528 | 1,024 / 1,024 | 1024-D visual embeddings |
+| `voice_commands` | 6,336 (`198×32`) | 152 / 149 | Audio log-mel keyphrase model (v0.8) |
+| `dense_2048` / `2304` / `2688` | 2,048–2,688 | 2,048–2,688 | Quantized Dense (+ custom weight overrides) |
+
+Coral bulk-IN outputs are 8-byte aligned on the USB wire (`1001 → 1008`, `149 → 152`).
+`CoralEngine` (`src/engine.rs`) reads the exact wire size and trims trailing padding.
+
+## Video & audio analysis + FFmpeg auto-editing engine
+
+`scripts/coral_media_engine.py` uses one persistent `coral_worker` session on the Pi
+to run pass-major multi-modal analysis (visual embeddings → scene cuts, ImageNet
+tagging, 2688² quantized acoustic filterbank with bit-exact CPU parity check, and
+optional `voice_commands` spectrogram pass), then renders an edited video (`highlight.mp4`),
+contact sheet (`storyboard.png`), CMX 3600 EDL (`cutlist.edl`), ASS HUD (`hud.ass`),
+and `report.json` on the workstation:
+
+```bash
+# End-to-end deterministic hardware test (synthesizes 15 s fixture, runs Pi 5 Coral, verifies outputs)
+uv run --no-project --with numpy python scripts/test_coral_media_e2e.py
+
+# Run on your own video
+uv run --no-project --with numpy python scripts/coral_media_engine.py clip.mp4 \
+  --out-dir /tmp/coral-edit --audio-coral both --edit-mode highlight --target-duration 30
+```
+
+## One-shot batch protocol
 
 Send a complete batch on standard input. Diagnostics go to stderr; stdout
 contains concatenated raw output rows only. Check the exit status and length.
