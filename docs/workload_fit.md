@@ -45,6 +45,16 @@ replay tools; zero compilation on Pi 5).
   - Warm decode (`seq_len=1`): **`1,579 ms/token`** (~1.49 s spent streaming 90 × 4.19 MB matrices from Pi 5 RAM over USB 3)
   - Warm prefill scaling: `seq_len=1` → `0.64 tok/s`, `seq_len=16` → `7.08 tok/s`, `seq_len=64` → `14.66 tok/s`, **`seq_len=128` → `18.07 tok/s`**
 
+### Decision & Reranker Models on Pure-`rusb` Pi 5 Coral (Zero `edgetpu_compiler`, `0` Recoveries)
+
+| Model | Size / Layers | Coral Matrices | CPU vs Coral Parity | Warm Wall Time (Tailscale SSH) | Steady-State TPU |
+| --- | --- | ---: | --- | ---: | ---: |
+| **`cross-encoder/ms-marco-MiniLM-L-6-v2`** | 88 MB, 6L BERT (`d=384, mlp=1536`) | 24 × `dense_2048` (zero tiling) | **NDCG@3 `1.000/1.000/0.972` (exact match)**, Top-1 **3/3**, **Pearson `0.99948`**, **Spearman `1.00000`**, sat `0.031%` | 11.01 s / 12 pairs (**917.7 ms/pair**, 643 tok) | `0.28 ms/row` |
+| **`LiquidAI/LFM2.5-ColBERT-350M`** | 679 MB, 16L hybrid (10 conv + 6 attn) | 138 × `dense_2048`/`2304` (exact 2-tile `4608` MLP) | **NDCG@3 `0.9823`** vs CPU `1.0000`, Top-1 **3/3**, **Pearson `0.9871`**, **Spearman `0.9650`**, **token cos `0.996112`**, sat `0.038%` | 49.74 s / 15 texts (**16.6 s/query**, 462 tok) | `0.279 ms/row` |
+| **`unsloth/gemma-3-270m-it` (zero-shot)** | 545 MB, 18L (`d=640, mlp=2048`) | 90 × `dense_2048` (zero tiling) | Mean logit corr `0.7109`, agreement `69.2%`, prob MAE `0.191`, sat `0.045%` *(note: 270M zero-shot is weak even on CPU fp32: 50% pred / 25% choice)* | **4.03 s/decision** (13 tasks, 62,910 rows) | `0.280 ms/row` |
+
+**Takeaway:** Dedicated small decision encoders (`ms-marco-MiniLM-L-6-v2`, `LFM2.5-ColBERT-350M`) preserve near-exact fp32 ranking quality on Coral's fixed `/127` int8 hardware (`0.987–0.9995` Pearson, `0.996` token cosine, `0` recoveries across >200k total rows), while zero-shot 270M generative prompting is bottlenecked by model capability even on fp32 CPU. For remote SSH batches, transport of padded 2048/2304-byte rows dominates wall time over TPU compute (`0.28 ms/row`).
+
 ### One-shot bridge baseline (for comparison)
 
 - **Dense replay:** 10/10 [reference hashes](dense_gemm_replay_benchmark_2026-03-06.md)

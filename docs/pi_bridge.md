@@ -111,6 +111,8 @@ done
 # Run full 18-layer CPU vs Pi 5 Coral comparison + warm prefill benchmark
 uv run --no-project --with numpy --with tokenizers python scripts/coral_gemma3_270m.py \
   --coral-layers 18 --max-new-tokens 16 --prefill-bench
+# Run the 3-model decision & reranker benchmark suite sequentially on Pi 5 Coral
+uv run --no-project --with numpy --with tokenizers python scripts/run_decision_suite.py
 ```
 
 ## One-shot batch protocol
