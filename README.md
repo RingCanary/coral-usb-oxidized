@@ -45,6 +45,10 @@ uv run --no-project --with numpy python scripts/test_coral_media_e2e.py
 # Analyze & auto-edit your own clip
 uv run --no-project --with numpy python scripts/coral_media_engine.py clip.mp4 \
   --out-dir /tmp/coral-edit --audio-coral both --edit-mode highlight --target-duration 30
+
+# Run full 18-layer Gemma-3-270M or the 3-model decision/reranker benchmark suite on Pi 5 Coral
+uv run --no-project --with numpy --with tokenizers python scripts/coral_gemma3_270m.py --coral-layers 18 --prefill-bench
+uv run --no-project --with numpy --with tokenizers python scripts/run_decision_suite.py
 ```
 
 For a custom quantized linear layer, run the [projection parity example](docs/pi_bridge.md#check-a-custom-linear-projection).
